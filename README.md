@@ -17,7 +17,7 @@ curl -i -X POST http://kong:8001/services/{service}/plugins/ \
 
 ### Config
 
-- `config.id_token_cache_ttl`: How long the ID token should be cached (3600 minutes by default, which is the maximum validity of a Google-issued ID token)
+- `config.id_token_cache_ttl`: How many seconds the ID token is cached (3300 by default). Google-issued ID tokens are valid for 3600 seconds, so values above 3300 are capped to 3300 to keep a margin; a token cached to the very end of its life is rejected by Cloud Run.
 
 ### Running outside of the google cloud
 

@@ -46,4 +46,11 @@ describe(PLUGIN_NAME .. ": (schema)", function()
         }, err.config)
     end)
 
+    it("caps the cache ttl below the Google ID token lifetime", function()
+        local access = require("kong.plugins." .. PLUGIN_NAME .. ".access")
+        assert.equal(3300, access.cache_ttl(3600))
+        assert.equal(3300, access.cache_ttl(3300))
+        assert.equal(60, access.cache_ttl(60))
+    end)
+
 end)

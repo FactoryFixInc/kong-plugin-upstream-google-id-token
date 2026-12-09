@@ -6,6 +6,17 @@ local encode_base64 = ngx.encode_base64
 local http = require "resty.http"
 local _M = {}
 
+-- Google ID tokens live 3600s. A cached token must leave a margin before that, or the cache hands
+-- out an expired token at the end of each window and Cloud Run answers 401.
+local MAX_CACHE_TTL = 3300
+
+--- The TTL to cache a token for: the configured value, capped below the token lifetime
+-- @param configured_ttl the configured id_token_cache_ttl
+-- @return seconds (number)
+function _M.cache_ttl(configured_ttl)
+    return math.min(configured_ttl, MAX_CACHE_TTL)
+end
+
 local function get_audience()
     local svc = assert(kong.router.get_service(), "routed by a route without a service")
     local url = svc.protocol .. "://" .. svc.host -- .. ":" .. svc.port
@@ -114,7 +125,7 @@ local function add_id_token_jwt_header(conf)
     end
 
     local id_token, err = kong.cache:get(token_cache_key, {
-        ttl = conf.id_token_cache_ttl
+        ttl = _M.cache_ttl(conf.id_token_cache_ttl)
     }, refresh_function, conf)
 
     if err then
