@@ -16,6 +16,9 @@ for _, strategy in helpers.all_strategies() do
         end
 
         lazy_setup(function()
+            -- the sa-key spec sets this and leaves it behind; this spec uses the metadata server
+            helpers.unsetenv("GOOGLE_APPLICATION_CREDENTIALS")
+
             local bp = helpers.get_db_utils(strategy == "off" and "postgres" or strategy, nil, {PLUGIN_NAME})
 
             local route1 = bp.routes:insert({
