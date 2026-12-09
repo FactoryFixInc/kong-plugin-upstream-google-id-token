@@ -6,15 +6,42 @@ local encode_base64 = ngx.encode_base64
 local http = require "resty.http"
 local _M = {}
 
--- Google ID tokens live 3600s. A cached token must leave a margin before that, or the cache hands
--- out an expired token at the end of each window and Cloud Run answers 401.
-local MAX_CACHE_TTL = 3300
+-- Cloud Run rejects a token at its `exp`, and the metadata server may hand back a token that is
+-- already partly used. So the cache TTL comes from the token's own `exp`, minus a margin, rather
+-- than from the time Kong fetched it.
+local EXPIRY_MARGIN = 300
+-- Used when the token's `exp` can't be read. Google ID tokens live 3600s.
+local FALLBACK_CACHE_TTL = 3300
 
---- The TTL to cache a token for: the configured value, capped below the token lifetime
--- @param configured_ttl the configured id_token_cache_ttl
--- @return seconds (number)
-function _M.cache_ttl(configured_ttl)
-    return math.min(configured_ttl, MAX_CACHE_TTL)
+local function decode_exp(id_token)
+    local payload = id_token:match("^[^.]+%.([^.]+)%.")
+    if not payload then
+        return nil
+    end
+    payload = payload:gsub("-", "+"):gsub("_", "/")
+    payload = payload .. string.rep("=", (4 - #payload % 4) % 4)
+    local decoded = ngx.decode_base64(payload)
+    local ok, claims = pcall(json.decode, decoded or "")
+    if ok and type(claims) == "table" and type(claims.exp) == "number" then
+        return claims.exp
+    end
+    return nil
+end
+
+--- How long to cache an ID token: until shortly before its `exp`, and no longer than configured
+-- @param configured_ttl the configured id_token_cache_ttl (an unset or null value uses the default)
+-- @param id_token the token to cache
+-- @param now current time in seconds
+-- @return seconds (number); at least 1, because a TTL of 0 means "never expire" to the cache
+function _M.cache_ttl(configured_ttl, id_token, now)
+    local ttl = type(configured_ttl) == "number" and configured_ttl or FALLBACK_CACHE_TTL
+    local exp = decode_exp(id_token)
+    if exp then
+        ttl = math.min(ttl, exp - now - EXPIRY_MARGIN)
+    else
+        ttl = math.min(ttl, FALLBACK_CACHE_TTL)
+    end
+    return math.max(ttl, 1)
 end
 
 local function get_audience()
@@ -124,9 +151,16 @@ local function add_id_token_jwt_header(conf)
         refresh_function = get_id_token_via_sa_key
     end
 
-    local id_token, err = kong.cache:get(token_cache_key, {
-        ttl = _M.cache_ttl(conf.id_token_cache_ttl)
-    }, refresh_function, conf)
+    -- The cache takes the TTL as the callback's third return value, so it can depend on the token
+    local function refresh_with_ttl(conf)
+        local token, fetch_err = refresh_function(conf)
+        if not token then
+            return nil, fetch_err
+        end
+        return token, nil, _M.cache_ttl(conf.id_token_cache_ttl, token, ngx.time())
+    end
+
+    local id_token, err = kong.cache:get(token_cache_key, nil, refresh_with_ttl, conf)
 
     if err then
         kong.log.err(err)
