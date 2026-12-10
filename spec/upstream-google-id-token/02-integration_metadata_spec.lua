@@ -76,7 +76,7 @@ for _, strategy in helpers.all_strategies() do
 
         describe("request", function()
 
-            it("gets an 'Authorization' header", function()
+            it("gets an 'X-Serverless-Authorization' header", function()
                 local r = client:get("/request", {
                     headers = {
                         host = "test1.com"
@@ -85,7 +85,7 @@ for _, strategy in helpers.all_strategies() do
                 -- validate that the request succeeded, response status 200
                 assert.response(r).has.status(200)
                 -- now check the request (as echoed by mockbin) to have the header
-                local header_value = assert.request(r).has.header("Authorization")
+                local header_value = assert.request(r).has.header("X-Serverless-Authorization")
                 -- validate the value of that header
                 -- Bearer should start with {"alg":"RS256","kid":  encoded in base64
                 assert.equal("Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6", string.sub(header_value, 1, 35))

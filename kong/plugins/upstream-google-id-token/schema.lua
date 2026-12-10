@@ -20,7 +20,7 @@ local schema = {
                 id_token_cache_ttl = {
                     type = "integer",
                     between = {0, 3600},
-                    default = 3600 -- Google ID tokens are issued for one hour validity
+                    default = 3300 -- Google ID tokens are valid for 3600s; stay under it (see access.lua)
                 }
             }}
         }
