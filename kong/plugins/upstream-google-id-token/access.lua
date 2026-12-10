@@ -29,17 +29,18 @@ local function decode_exp(id_token)
 end
 
 --- How long to cache an ID token: until shortly before its `exp`, and no longer than configured
--- @param configured_ttl the configured id_token_cache_ttl (an unset or null value uses the default)
+-- @param configured_ttl the configured id_token_cache_ttl; 0, unset or null means no cap
 -- @param id_token the token to cache
 -- @param now current time in seconds
 -- @return seconds (number); at least 1, because a TTL of 0 means "never expire" to the cache
 function _M.cache_ttl(configured_ttl, id_token, now)
-    local ttl = type(configured_ttl) == "number" and configured_ttl or FALLBACK_CACHE_TTL
+    local ttl = FALLBACK_CACHE_TTL
     local exp = decode_exp(id_token)
     if exp then
-        ttl = math.min(ttl, exp - now - EXPIRY_MARGIN)
-    else
-        ttl = math.min(ttl, FALLBACK_CACHE_TTL)
+        ttl = exp - now - EXPIRY_MARGIN
+    end
+    if type(configured_ttl) == "number" and configured_ttl > 0 then
+        ttl = math.min(ttl, configured_ttl)
     end
     return math.max(ttl, 1)
 end

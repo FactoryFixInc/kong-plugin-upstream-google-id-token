@@ -17,7 +17,7 @@ curl -i -X POST http://kong:8001/services/{service}/plugins/ \
 
 ### Config
 
-- `config.id_token_cache_ttl`: The longest a token is cached, in seconds (3300 by default). The plugin also reads the token's `exp` and caches it only until 5 minutes before that, so a token the metadata server hands back already partly used is refreshed sooner, and a token is never served from the cache at the moment Cloud Run rejects it. If `exp` can't be read, the TTL is capped at 3300.
+- `config.id_token_cache_ttl`: The longest a token is cached, in seconds (3300 by default; 0 means no cap beyond the token's own expiry). The plugin also reads the token's `exp` and caches it only until 5 minutes before that, so a token the metadata server hands back already partly used is refreshed sooner, and a token is never served from the cache at the moment Cloud Run rejects it. If `exp` can't be read, the TTL is capped at 3300.
 
 ### Running outside of the google cloud
 

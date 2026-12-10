@@ -72,14 +72,18 @@ describe(PLUGIN_NAME .. ": (schema)", function()
             assert.equal(60, access.cache_ttl(60, token_expiring_in(3600), NOW))
         end)
 
-        it("uses the default when the configured ttl is null or unset", function()
-            assert.equal(3300, access.cache_ttl(ngx.null, token_expiring_in(3600), NOW))
-            assert.equal(3300, access.cache_ttl(nil, token_expiring_in(3600), NOW))
+        it("applies no cap when the configured ttl is 0, null or unset", function()
+            for _, configured in ipairs({ 0, ngx.null }) do
+                assert.equal(3300, access.cache_ttl(configured, token_expiring_in(3600), NOW))
+                assert.equal(1500, access.cache_ttl(configured, token_expiring_in(1800), NOW))
+            end
+            assert.equal(1500, access.cache_ttl(nil, token_expiring_in(1800), NOW))
         end)
 
         it("caps at 3300 when the token has no readable exp", function()
             assert.equal(3300, access.cache_ttl(3600, "not-a-jwt", NOW))
             assert.equal(60, access.cache_ttl(60, "not-a-jwt", NOW))
+            assert.equal(3300, access.cache_ttl(0, "not-a-jwt", NOW))
         end)
     end)
 
