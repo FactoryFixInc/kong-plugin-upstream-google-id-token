@@ -11,7 +11,9 @@ This file is self-contained so Gemini Code Assist can review this repo without f
 - Block only on correctness, security, data integrity, broken behavior, or missing tests for changed critical flows.
 - Praise useful patterns when they are present.
 - Avoid style-only comments unless the issue creates real confusion or violates an established repo convention.
+- Use intention-revealing method names that clearly communicate what the method does or returns without requiring the caller to read its implementation.
 - Prefer a small number of high-signal comments over many low-value nits.
+- Keep rigor proportional to realistic risk. Don't ask for handling of unrealistic races, hypothetical callers, unsupported inputs, or long-tail edge cases, or for pre-deploy work beyond the normal process — especially in temporary code. Favor the simplest mechanism that works; it can be adjusted when evidence shows a real problem.
 
 ## Kong Plugin Development
 
